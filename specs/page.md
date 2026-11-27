@@ -19,6 +19,6 @@ Generador de los dinosaurios pixel art de la oficina de agentes (`agent-office`,
 - [x] Pegar un código o un texto lo reconstruye; `?seed=<código>&mood=<estado>` y `/pixel-dinos/<código>` (por `404.html`) abren ese dino.
 - [x] «↗ Compartir» usa el menú del móvil o copia el enlace.
 - [x] «Lote al azar (12)»: doce dinos animados; tocar uno lo elige.
-- [ ] Imagen para compartir (`og.jpg`) **(pendiente)**.
+- [x] Favicon (`icon.png`) e imagen para compartir en WhatsApp y Telegram (`og.jpg`, 1200×630), generadas desde la propia página con `scripts/render-assets.py`.
 
 Prueba: `node test.mjs`.
