@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Dinos — Generador de dinosaurios pixel art</title>
+<meta name="description" content="Dinosaurios pixel art en su escritorio: cada texto da siempre el mismo dino, con su código de 5 caracteres.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://enguicode.github.io/pixel-dinos/">
+<meta property="og:title" content="Pixel Dinos — Generador de dinosaurios pixel art">
+<meta property="og:description" content="Cada texto da siempre el mismo dino, con su código de 5 caracteres.">
+<meta name="theme-color" content="#0b0a12">
+<link rel="icon" id="favicon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a12; --panel: #15131f; --ink: #f4f1fa; --sub: #9a94b0; --line: rgba(255,255,255,.1);
+    --accent: #ffd166; --sans: 'Plus Jakarta Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--sans); padding: max(16px, env(safe-area-inset-top)) 16px 32px; }
+  main { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+  @media (min-width: 860px) { main { grid-template-columns: 1fr 380px; align-items: start; } header, #lot { grid-column: 1 / -1; } }
+  header h1 { font-size: 22px; letter-spacing: -.01em; }
+  header p { color: var(--sub); font-size: 14px; margin-top: 4px; }
+  .stage { position: relative; background: radial-gradient(circle at 50% 40%, #241f38, #110f1a 70%); border: 1px solid var(--line); border-radius: 24px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+  .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #1b1828; border-top: 2px solid #2a2540; }
+  canvas.dino { image-rendering: pixelated; position: relative; z-index: 1; }
+  #big { width: min(72%, 432px); height: auto; aspect-ratio: 24 / 26; margin-top: 4%; cursor: pointer; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 16px; }
+  .group h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--sub); margin-bottom: 8px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; color: inherit; background: #201d2e; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; font-size: 14px; }
+  button:hover { border-color: rgba(255,255,255,.25); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .swatch { width: 40px; height: 40px; padding: 0; border-radius: 12px; }
+  .swatch[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .code { display: flex; gap: 6px; }
+  .code input { flex: 1; min-width: 0; font: 600 16px var(--mono); color: var(--ink); background: #0e0d15; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .primary { background: var(--accent); color: #1b1726; border-color: var(--accent); font-weight: 700; }
+  #lot { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  #lot:empty { display: none; }
+  #lot button { border-radius: 16px; padding: 8px 6px 6px; display: grid; justify-items: center; gap: 4px; background: var(--panel); }
+  #lot canvas { width: 72px; height: 78px; }
+  #lot span { font: 12px var(--mono); color: var(--sub); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pixel Dinos</h1>
+    <p>Un dinosaurio pixel art en su escritorio. El mismo texto da siempre el mismo dino.</p>
+  </header>
+  <div class="stage"><canvas id="big" class="dino" width="24" height="26" title="Otro dino" aria-label="Dinosaurio. Toca para otro."></canvas></div>
+  <div class="panel">
+    <div class="group"><h2>Estado</h2><div class="chips" id="moods"></div></div>
+    <div class="group"><h2>Especie</h2><div class="chips" id="species"></div></div>
+    <div class="group"><h2>Cuerpo</h2><div class="chips" id="bodies"></div></div>
+    <div class="group"><h2>Detalle</h2><div class="chips" id="accents"></div></div>
+    <div class="group">
+      <h2>Código o texto</h2>
+      <form class="code" id="codeForm">
+        <input id="code" autocomplete="off" spellcheck="false" aria-label="Código del dino o cualquier texto">
+        <button type="button" id="share">↗ Compartir</button>
+      </form>
+    </div>
+    <div class="actions">
+      <button class="primary" id="another">Otro dino</button>
+      <button id="lotBtn">Lote al azar (12)</button>
+    </div>
+  </div>
+  <div id="lot"></div>
+</main>
+<div id="toast" role="status"></div>
+<script type="module">
+import { DINO_W, DINO_H, MOODS, SPECIES, BODIES, ACCENTS, dinoFromSeed, encodeDino, drawDino } from './pixel-dinos.js';
+
+const MOOD_LABELS = { working: 'Trabajando', waiting: 'Te espera', blocked: 'Bloqueado', done: 'Terminado', stopped: 'En reposo' };
+const SPECIES_LABELS = { trex: 'T-rex', raptor: 'Raptor', triceratops: 'Triceratops', stego: 'Estegosaurio', brachio: 'Braquiosaurio', anky: 'Anquilosaurio' };
+const $ = (id) => document.getElementById(id);
+const randomText = () => Math.random().toString(36).slice(2, 10);
+
+const params = new URLSearchParams(location.search);
+let dino = dinoFromSeed(params.get('seed') || randomText());
+let mood = MOODS.includes(params.get('mood')) ? params.get('mood') : 'working';
+let lot = [];
+
+function chips(el, items, label, isOn, pick, swatch) {
+  el.replaceChildren(...items.map((v) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', isOn(v));
+    if (swatch) { b.className = 'swatch'; b.style.background = v; b.setAttribute('aria-label', v); }
+    else b.textContent = label[v];
+    b.onclick = () => { pick(v); render(); };
+    return b;
+  }));
+}
+
+function render() {
+  chips($('moods'), MOODS, MOOD_LABELS, (v) => v === mood, (v) => { mood = v; });
+  chips($('species'), SPECIES, SPECIES_LABELS, (v) => v === dino.species, (v) => { dino = { ...dino, species: v }; });
+  chips($('bodies'), BODIES, null, (v) => v === dino.body, (v) => { dino = { ...dino, body: v }; }, true);
+  chips($('accents'), ACCENTS, null, (v) => v === dino.accent, (v) => { dino = { ...dino, accent: v }; }, true);
+  const code = encodeDino(dino);
+  if (document.activeElement !== $('code')) $('code').value = code;
+  history.replaceState(null, '', `?seed=${code}${mood === 'working' ? '' : `&mood=${mood}`}`);
+}
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600);
+}
+
+$('code').addEventListener('input', (e) => { if (e.target.value.trim()) { dino = dinoFromSeed(e.target.value.trim()); render(); } });
+$('codeForm').addEventListener('submit', (e) => { e.preventDefault(); $('code').blur(); render(); });
+$('another').onclick = $('big').onclick = () => { dino = dinoFromSeed(randomText()); render(); };
+$('share').onclick = async () => {
+  const url = location.href;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Pixel Dinos', url });
+    else { await navigator.clipboard.writeText(url); toast('Enlace copiado'); }
+  } catch (err) { if (err.name !== 'AbortError') toast('No se pudo compartir'); }
+};
+$('lotBtn').onclick = () => {
+  lot = Array.from({ length: 12 }, () => dinoFromSeed(randomText()));
+  $('lot').replaceChildren(...lot.map((d) => {
+    const b = document.createElement('button');
+    const c = Object.assign(document.createElement('canvas'), { width: DINO_W, height: DINO_H, className: 'dino' });
+    const code = encodeDino(d);
+    b.append(c, Object.assign(document.createElement('span'), { textContent: code }));
+    b.setAttribute('aria-label', `${SPECIES_LABELS[d.species]} ${code}`);
+    b.onclick = () => { dino = d; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    return b;
+  }));
+};
+
+// One ticking frame counter (~4 fps) drives the big dino, the lot and the favicon.
+const bigCtx = $('big').getContext('2d');
+let frame = 0;
+setInterval(() => {
+  frame++;
+  drawDino(bigCtx, dino, mood, frame);
+  $('lot').querySelectorAll('canvas').forEach((c, i) => drawDino(c.getContext('2d'), lot[i], mood, frame + i * 3));
+}, 250);
+drawDino(bigCtx, dino, mood, 0);
+$('favicon').href = $('big').toDataURL();
+render();
+</script>
+</body>
+</html>

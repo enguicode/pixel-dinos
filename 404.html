@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>Pixel Dinos</title>
+<script>
+// GitHub Pages: /pixel-dinos/<seed> → /pixel-dinos/?seed=<seed>
+const m=location.pathname.match(/^\/pixel-dinos\/([^/]+)\/?$/);
+location.replace('/pixel-dinos/'+(m?'?seed='+m[1]:''));
+</script>
