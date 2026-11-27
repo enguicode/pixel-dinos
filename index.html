@@ -2,116 +2,461 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Dinos — Generador de dinosaurios pixel art</title>
-<meta name="description" content="Dinosaurios pixel art en su escritorio: cada texto da siempre el mismo dino, con su código de 5 caracteres.">
+<meta name="description" content="Dinosaurios pixel art en su escritorio: especie, colores y estado, cada uno con su código de 5 caracteres.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://enguicode.github.io/pixel-dinos/">
 <meta property="og:title" content="Pixel Dinos — Generador de dinosaurios pixel art">
 <meta property="og:description" content="Cada texto da siempre el mismo dino, con su código de 5 caracteres.">
-<meta name="theme-color" content="#0b0a12">
+<meta name="theme-color" content="#07060d">
 <link rel="icon" id="favicon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0b0a12; --panel: #15131f; --ink: #f4f1fa; --sub: #9a94b0; --line: rgba(255,255,255,.1);
-    --accent: #ffd166; --sans: 'Plus Jakarta Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --bg: #07060d;
+    --panel: #12101c;
+    --ink: #f4f1fa;
+    --sub: #978fae;
+    --line: rgba(255, 255, 255, 0.1);
+    --ec: #5fbf6a; /* current dino body, set from JS */
+    --ea: #ffd166; /* current dino accent */
+    --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --pixel: 'Silkscreen', 'JetBrains Mono', monospace;
   }
-  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-  body { min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--sans); padding: max(16px, env(safe-area-inset-top)) 16px 32px; }
-  main { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
-  @media (min-width: 860px) { main { grid-template-columns: 1fr 380px; align-items: start; } header, #lot { grid-column: 1 / -1; } }
-  header h1 { font-size: 22px; letter-spacing: -.01em; }
-  header p { color: var(--sub); font-size: 14px; margin-top: 4px; }
-  .stage { position: relative; background: radial-gradient(circle at 50% 40%, #241f38, #110f1a 70%); border: 1px solid var(--line); border-radius: 24px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
-  .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #1b1828; border-top: 2px solid #2a2540; }
-  canvas.dino { image-rendering: pixelated; position: relative; z-index: 1; }
-  #big { width: min(72%, 432px); height: auto; aspect-ratio: 24 / 26; margin-top: 4%; cursor: pointer; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 16px; }
-  .group h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--sub); margin-bottom: 8px; font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  button { font: inherit; color: inherit; background: #201d2e; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; font-size: 14px; }
-  button:hover { border-color: rgba(255,255,255,.25); }
-  button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .swatch { width: 40px; height: 40px; padding: 0; border-radius: 12px; }
-  .swatch[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .code { display: flex; gap: 6px; }
-  .code input { flex: 1; min-width: 0; font: 600 16px var(--mono); color: var(--ink); background: #0e0d15; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .primary { background: var(--accent); color: #1b1726; border-color: var(--accent); font-weight: 700; }
-  #lot { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-  #lot:empty { display: none; }
-  #lot button { border-radius: 16px; padding: 8px 6px 6px; display: grid; justify-items: center; gap: 4px; background: var(--panel); }
-  #lot canvas { width: 72px; height: 78px; }
-  #lot span { font: 12px var(--mono); color: var(--sub); }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  #toast.show { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100%; background: #000; color: var(--ink); font-family: var(--sans);
+    display: flex; align-items: center; justify-content: center; padding: 12px 0;
+  }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ea); outline-offset: 2px; }
+
+  .shell {
+    position: relative; width: 412px; height: 915px; flex-shrink: 0; overflow: hidden;
+    background: radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--ec) 16%, #15122a) 0%, #0a0914 50%, var(--bg) 100%);
+    border-radius: 42px; border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 44px 130px rgba(0,0,0,0.96);
+    display: flex; flex-direction: column;
+    transition: width .28s ease, height .28s ease, border-radius .28s ease, background .4s;
+  }
+  @media (max-width: 440px) {
+    html, body { height: 100%; padding: 0; overflow: hidden; }
+    .shell { width: 100vw; height: 100dvh; border-radius: 0; border: none; }
+  }
+  @media (min-width: 860px) {
+    body { padding: 18px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) { width: min(1120px, 95vw); height: min(840px, 93vh); border-radius: 30px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) #viewLab.active { display: grid; grid-template-columns: minmax(0, 1fr) 412px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) .lab-left { height: 100%; border-right: 1px solid var(--line); padding-bottom: 14px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) .hero-stage { flex: 1; height: auto; min-height: 0; margin: 0 14px 10px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) .controls-scroll { padding: 4px 16px 18px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) .batch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .shell:not(.force-mobile):not(.fullscreen-hold) .batch-card canvas { width: 96px; height: 104px; }
+    .pc-only-btn { display: inline-flex !important; }
+  }
+  .rnd-btn.pc-only-btn { display: none; }
+
+  /* Fullscreen "Mantener" */
+  .shell.fullscreen-hold { position: fixed; inset: 0; z-index: 100; width: 100vw !important; height: 100dvh !important; border-radius: 0 !important; border: none !important; }
+  .shell.fullscreen-hold .topbar, .shell.fullscreen-hold .sync-strip, .shell.fullscreen-hold .controls-scroll, .shell.fullscreen-hold #viewBatch { display: none !important; }
+  .shell.fullscreen-hold #viewLab { display: flex !important; flex: 1; height: 100%; }
+  .shell.fullscreen-hold .lab-left { flex: 1; height: 100%; }
+  .shell.fullscreen-hold .hero-stage { flex: 1; height: 100%; margin: 0; border-radius: 0; border: none; }
+  .fs-bar {
+    position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 120;
+    display: none; width: max-content; max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 8px; padding: 9px 10px; border-radius: 22px; background: rgba(8, 7, 16, 0.76); backdrop-filter: blur(22px);
+    border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+  }
+  .shell.fullscreen-hold .fs-bar { display: flex; }
+  .fs-bar > #fsLabel { flex-basis: 100%; text-align: center; color: var(--sub); padding: 2px 4px 4px; }
+
+  .mono { font-family: var(--mono); text-transform: uppercase; letter-spacing: .11em; font-size: 8.8px; }
+  .px { font-family: var(--pixel); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Top bar */
+  .topbar { position: relative; z-index: 20; padding: 15px 16px 10px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .mode-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); flex: 1; }
+  .m-btn { padding: 7px 8px; border-radius: 999px; border: none; background: transparent; color: var(--sub); font-family: var(--mono); font-size: 8.5px; letter-spacing: .11em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s; }
+  .m-btn.active { background: var(--ink); color: var(--bg); }
+  .rnd-btn { height: 33px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.07); color: var(--ink); font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .rnd-btn:hover { background: rgba(255,255,255,.14); }
+  .rnd-btn:active { transform: scale(.96); }
+
+  .view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .view.active { display: flex; }
+  .lab-left { display: flex; flex-direction: column; flex-shrink: 0; min-width: 0; }
+
+  /* Pixel scene */
+  .hero-stage { position: relative; height: 300px; flex-shrink: 0; margin: 0 14px 10px; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: #141026; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
+  .stage-tag { position: absolute; left: 12px; top: 12px; padding: 5px 9px; border-radius: 999px; background: rgba(7,6,13,.62); backdrop-filter: blur(10px); border: 1px solid var(--line); font-size: 9px; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  .stage-tag i { width: 7px; height: 7px; background: var(--dot, #3ff0c4); box-shadow: 0 0 8px var(--dot, #3ff0c4); }
+  .stage-hint { position: absolute; right: 12px; top: 12px; color: rgba(255,255,255,.45); font-size: 8.5px; pointer-events: none; }
+
+  /* Code strip */
+  .sync-strip { margin: 0 14px 10px; padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.045); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .sync-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .avatar-box { width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--ec) 18%, #100e1a); border: 1px solid color-mix(in srgb, var(--ec) 40%, transparent); }
+  .avatar-box canvas { width: 36px; height: 39px; image-rendering: pixelated; }
+  .seed-code { width: 100%; background: transparent; border: none; border-bottom: 1px solid transparent; outline: none; color: var(--ink); font: 700 17px var(--mono); letter-spacing: .08em; }
+  .seed-code:focus { border-bottom-color: rgba(255,255,255,.36); outline: none; }
+  .seed-sub { color: var(--sub); font: 500 11.5px var(--sans); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .share-btn { flex-shrink: 0; padding: 9px 14px; border-radius: 999px; border: none; cursor: pointer; background: var(--ink); color: var(--bg); font: 700 12.5px var(--sans); }
+  .share-btn:active { transform: scale(.96); }
+
+  /* Controls */
+  .controls-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 16px; display: flex; flex-direction: column; gap: 11px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; }
+  .ctrl-card { padding: 13px; border-radius: 20px; background: rgba(18,16,28,.8); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .grp-title { color: var(--ink); font-size: 16px; line-height: 1; letter-spacing: .02em; }
+  .ctrl-lbl { color: var(--sub); font: 500 12.5px var(--sans); }
+  .ctrl-val { color: var(--ink); font: 600 12px var(--mono); }
+  .sep { height: 1px; background: var(--line); margin: 2px 0; }
+
+  .species-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sp-btn { position: relative; padding: 6px 4px 7px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: background .18s, border-color .18s, transform .18s; }
+  .sp-btn:hover { background: rgba(255,255,255,.07); transform: translateY(-1px); }
+  .sp-btn canvas { width: 48px; height: 52px; image-rendering: pixelated; }
+  .sp-btn span { font: 500 11px var(--sans); color: var(--sub); }
+  .sp-btn.on { border-color: var(--ec); background: color-mix(in srgb, var(--ec) 16%, rgba(255,255,255,.03)); }
+  .sp-btn.on span { color: var(--ink); font-weight: 700; }
+
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw { width: 30px; height: 30px; border: 2px solid rgba(0,0,0,.35); cursor: pointer; background: var(--c); position: relative;
+        clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+        box-shadow: inset -3px -3px 0 rgba(0,0,0,.22), inset 3px 3px 0 rgba(255,255,255,.22); transition: transform .15s; }
+  .sw:hover { transform: translateY(-2px); }
+  .sw.on { transform: scale(1.12); box-shadow: inset 0 0 0 3px #fff, inset -3px -3px 0 rgba(0,0,0,.22); }
+
+  .state-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .st-btn { padding: 7px 2px 6px; border-radius: 11px; border: none; background: transparent; color: var(--sub); font: 500 11.5px var(--sans); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .st-btn i { width: 6px; height: 6px; background: var(--dot); opacity: .7; }
+  .st-btn.on { background: var(--ink); color: var(--bg); font-weight: 700; }
+  .st-btn.on i { opacity: 1; }
+
+  /* Batch */
+  .batch-head { padding: 2px 16px 10px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; color: var(--sub); }
+  .batch-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 16px; }
+  .batch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .batch-card { --bc: #888; min-width: 0; padding: 10px 6px 9px; border-radius: 18px; background: linear-gradient(180deg, rgba(255,255,255,.035) 70%, color-mix(in srgb, var(--bc) 14%, transparent)); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; transition: border-color .18s, transform .18s; }
+  .batch-card:hover { border-color: rgba(255,255,255,.28); transform: translateY(-2px); }
+  .batch-card.selected { border-color: var(--bc); }
+  .batch-card canvas { width: 72px; height: 78px; image-rendering: pixelated; }
+  .bc-seed { font: 600 10px var(--mono); letter-spacing: .08em; }
+  .bc-sub { font: 500 10.5px var(--sans); color: var(--sub); }
+
+  .toast { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 130; padding: 6px 13px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Pixel Dinos</h1>
-    <p>Un dinosaurio pixel art en su escritorio. El mismo texto da siempre el mismo dino.</p>
-  </header>
-  <div class="stage"><canvas id="big" class="dino" width="24" height="26" title="Otro dino" aria-label="Dinosaurio. Toca para otro."></canvas></div>
-  <div class="panel">
-    <div class="group"><h2>Estado</h2><div class="chips" id="moods"></div></div>
-    <div class="group"><h2>Especie</h2><div class="chips" id="species"></div></div>
-    <div class="group"><h2>Cuerpo</h2><div class="chips" id="bodies"></div></div>
-    <div class="group"><h2>Detalle</h2><div class="chips" id="accents"></div></div>
-    <div class="group">
-      <h2>Código o texto</h2>
-      <form class="code" id="codeForm">
-        <input id="code" autocomplete="off" spellcheck="false" aria-label="Código del dino o cualquier texto">
-        <button type="button" id="share">↗ Compartir</button>
-      </form>
-    </div>
-    <div class="actions">
-      <button class="primary" id="another">Otro dino</button>
-      <button id="lotBtn">Lote al azar (12)</button>
-    </div>
+<div class="shell" id="shell">
+  <div class="toast mono" id="toast" role="status"></div>
+
+  <div class="fs-bar">
+    <span class="mono" id="fsLabel"></span>
+    <button class="rnd-btn" data-act="random">🎲 Azar</button>
+    <button class="rnd-btn" data-act="share">↗ Compartir</button>
+    <button class="rnd-btn" data-act="exit" style="background:var(--ink);color:var(--bg);font-weight:700">Salir ✕</button>
   </div>
-  <div id="lot"></div>
-</main>
-<div id="toast" role="status"></div>
+
+  <header class="topbar">
+    <div class="mode-pills" role="tablist">
+      <button class="m-btn active" id="btnLab" role="tab" aria-selected="true">Laboratorio</button>
+      <button class="m-btn" id="btnBatch" role="tab" aria-selected="false">Lote azar (12)</button>
+    </div>
+    <button class="rnd-btn" data-act="hold" title="Mantener a pantalla completa">⛶ Mantener</button>
+    <button class="rnd-btn pc-only-btn" id="layoutBtn">Móvil</button>
+    <button class="rnd-btn" data-act="random">🎲 Azar</button>
+  </header>
+
+  <section class="view active" id="viewLab">
+    <div class="lab-left">
+      <div class="hero-stage" id="stage">
+        <canvas id="scene" aria-label="El dino en su escritorio. Toca para que salte; mantén pulsado para pantalla completa."></canvas>
+        <div class="stage-tag mono" id="stageTag"><i></i><span></span></div>
+        <div class="stage-hint mono">Toca · mantén</div>
+      </div>
+      <div class="sync-strip">
+        <div class="sync-left">
+          <div class="avatar-box"><canvas id="avatar" width="24" height="26"></canvas></div>
+          <div style="min-width:0;flex:1">
+            <input class="seed-code" id="seedInput" spellcheck="false" autocomplete="off" aria-label="Código del dino o cualquier texto" title="Pega un código o escribe un texto">
+            <div class="seed-sub" id="seedSub"></div>
+          </div>
+        </div>
+        <button class="share-btn" data-act="share">↗ Compartir</button>
+      </div>
+    </div>
+
+    <div class="controls-scroll">
+      <div class="ctrl-card">
+        <div class="ctrl-head"><span class="grp-title px">Especie</span><span class="ctrl-val" id="speciesVal"></span></div>
+        <div class="species-grid" id="speciesGrid"></div>
+      </div>
+      <div class="ctrl-card">
+        <span class="grp-title px">Colores</span>
+        <div class="ctrl-head"><span class="ctrl-lbl">Cuerpo</span><span class="ctrl-val" id="bodyVal"></span></div>
+        <div class="swatch-row" id="bodyRow"></div>
+        <div class="sep"></div>
+        <div class="ctrl-head"><span class="ctrl-lbl">Detalle</span><span class="ctrl-val" id="accentVal"></span></div>
+        <div class="swatch-row" id="accentRow"></div>
+      </div>
+      <div class="ctrl-card">
+        <span class="ctrl-lbl">Vista previa de estado</span>
+        <div class="state-row" id="stateRow"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewBatch">
+    <div class="batch-head"><span class="mono">Toca uno para abrirlo en el laboratorio</span><button class="rnd-btn" id="rebatch">🎲 Otro lote</button></div>
+    <div class="batch-scroll"><div class="batch-grid" id="batchGrid"></div></div>
+  </section>
+</div>
+
 <script type="module">
 import { DINO_W, DINO_H, MOODS, SPECIES, BODIES, ACCENTS, dinoFromSeed, encodeDino, drawDino } from './pixel-dinos.js';
 
-const MOOD_LABELS = { working: 'Trabajando', waiting: 'Te espera', blocked: 'Bloqueado', done: 'Terminado', stopped: 'En reposo' };
-const SPECIES_LABELS = { trex: 'T-rex', raptor: 'Raptor', triceratops: 'Triceratops', stego: 'Estegosaurio', brachio: 'Braquiosaurio', anky: 'Anquilosaurio' };
-const $ = (id) => document.getElementById(id);
-const randomText = () => Math.random().toString(36).slice(2, 10);
+const MOOD_INFO = {
+  working: { label: 'Trabaja', long: 'Trabajando', dot: '#3ff0c4' },
+  waiting: { label: 'Espera', long: 'Te espera', dot: '#ffb84d' },
+  blocked: { label: 'Bloqueo', long: 'Bloqueado', dot: '#ff4d73' },
+  done:    { label: 'Hecho', long: 'Terminado', dot: '#8be37a' },
+  stopped: { label: 'Reposo', long: 'En reposo', dot: '#8890b0' },
+};
+const SPECIES_NAMES = { trex: 'T-rex', raptor: 'Raptor', triceratops: 'Triceratops', stego: 'Estegosaurio', brachio: 'Braquiosaurio', anky: 'Anquilosaurio' };
+const SPECIES_SHORT = { trex: 'T-rex', raptor: 'Raptor', triceratops: 'Tricera', stego: 'Estego', brachio: 'Braquio', anky: 'Anquilo' };
+const BODY_NAMES = ['Helecho', 'Jade', 'Ámbar', 'Lila', 'Laguna', 'Coral', 'Mostaza', 'Musgo', 'Pizarra'];
+const ACCENT_NAMES = ['Sol', 'Chicle', 'Mandarina', 'Hueso', 'Cobalto', 'Turquesa'];
 
+const $ = (id) => document.getElementById(id);
+const shell = $('shell');
+const randomText = () => Math.random().toString(36).slice(2, 10);
 const params = new URLSearchParams(location.search);
 let dino = dinoFromSeed(params.get('seed') || randomText());
 let mood = MOODS.includes(params.get('mood')) ? params.get('mood') : 'working';
-let lot = [];
+let batch = [];
+let tick = 0;
+let hopAt = -99;
 
-function chips(el, items, label, isOn, pick, swatch) {
-  el.replaceChildren(...items.map((v) => {
+// Off-screen 24x26 buffer: drawDino clears its own box, so the scene blits it in.
+const buf = Object.assign(document.createElement('canvas'), { width: DINO_W, height: DINO_H });
+const bufCtx = buf.getContext('2d');
+
+// ---------- pixel helpers ----------
+const GLYPHS = {
+  '?': ['111', '001', '011', '000', '010'],
+  '!': ['1', '1', '1', '0', '1'],
+  'z': ['111', '001', '010', '100', '111'],
+  'v': ['00001', '00010', '10100', '01000'],
+  'h': ['01010', '11111', '11111', '01110', '00100'],
+};
+function glyph(ctx, g, x, y, color) {
+  ctx.fillStyle = color;
+  GLYPHS[g].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') ctx.fillRect(x + i, y + j, 1, 1); }));
+}
+function rect(ctx, x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+function bubble(ctx, x, y, w, h, fill, edge) {
+  rect(ctx, x + 1, y, w - 2, h, edge); rect(ctx, x, y + 1, w, h - 2, edge);
+  rect(ctx, x + 1, y + 1, w - 2, h - 2, fill);
+  rect(ctx, x + 2, y + h, 2, 1, edge); rect(ctx, x + 2, y + h - 1, 1, 1, fill); rect(ctx, x + 1, y + h + 1, 1, 1, edge); // tail
+}
+const rnd = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+// ---------- the room ----------
+function drawScene(ctx, W, H) {
+  const f = tick >> 1; // dino frames tick at 4 fps, the room at 8
+  // Floor line: near the bottom on wide stages, nearer the middle on tall ones (fullscreen phone)
+  const fy = Math.min(H - Math.max(10, Math.round(H * 0.2)), Math.round(H * 0.5) + 26);
+  const dx = Math.round(W / 2 - 20), dy = fy - 24;
+  const asleep = mood === 'stopped';
+  const lampOn = !asleep;
+
+  // Wall with wallpaper stripes, baseboard, plank floor
+  rect(ctx, 0, 0, W, fy, '#1c1832');
+  for (let x = 2; x < W; x += 6) rect(ctx, x, 0, 1, fy, '#211c3a');
+  rect(ctx, 0, fy - 2, W, 2, '#2c2648');
+  rect(ctx, 0, fy, W, H - fy, '#2a2136');
+  for (let y = fy + 1; y < H; y += 3) {
+    rect(ctx, 0, y, W, 1, '#241c30');
+    for (let x = (y * 7) % 11; x < W; x += 11) rect(ctx, x, y + 1, 1, 2, '#231b2e');
+  }
+
+  // Rug under the chair and desk
+  const rugY = fy + 3, rugX = Math.round(W / 2 - 26);
+  rect(ctx, rugX, rugY, 52, 4, '#3a2a4a'); rect(ctx, rugX + 2, rugY + 1, 48, 2, '#4a3460');
+  for (let x = rugX + 4; x < rugX + 50; x += 4) rect(ctx, x, rugY + 1, 2, 2, x % 8 ? '#5b4078' : '#4a3460');
+
+  // Window with night sky, moon and twinkling stars
+  const wx = dx - 22, wy = Math.max(3, dy - 10), ww = 22, wh = 16;
+  rect(ctx, wx - 1, wy - 1, ww + 2, wh + 2, '#3b3355');
+  rect(ctx, wx, wy, ww, wh, '#0d1530');
+  rect(ctx, wx, wy + wh - 5, ww, 5, '#101b3c');
+  for (let i = 0; i < 7; i++) {
+    const sx = wx + 1 + Math.floor(rnd(i + 1) * (ww - 2)), sy = wy + 1 + Math.floor(rnd(i + 9) * (wh - 6));
+    if ((tick + i * 3) % 13) rect(ctx, sx, sy, 1, 1, i % 3 ? '#cfd6ff' : '#fff6c9');
+  }
+  const mx = wx + ww - 8, my = wy + 2; // crescent moon
+  rect(ctx, mx + 1, my, 3, 5, '#f3ecc8'); rect(ctx, mx, my + 1, 5, 3, '#f3ecc8');
+  rect(ctx, mx + 2, my, 2, 1, '#0d1530'); rect(ctx, mx + 2, my + 1, 3, 2, '#0d1530'); rect(ctx, mx + 2, my + 3, 2, 1, '#0d1530');
+  rect(ctx, wx + ww / 2, wy, 1, wh, '#3b3355'); rect(ctx, wx, wy + wh / 2, ww, 1, '#3b3355');
+  rect(ctx, wx - 2, wy + wh + 1, ww + 4, 1, '#4a4068');
+
+  // Framed poster in the dino's accent colour (a tiny bone)
+  const px0 = dx + 30, py0 = Math.max(4, dy - 6);
+  if (px0 + 11 < W) {
+    rect(ctx, px0, py0, 11, 13, '#3b3355'); rect(ctx, px0 + 1, py0 + 1, 9, 11, dino.accent);
+    rect(ctx, px0 + 3, py0 + 5, 5, 2, '#f4f1fa'); rect(ctx, px0 + 2, py0 + 4, 2, 2, '#f4f1fa'); rect(ctx, px0 + 2, py0 + 6, 2, 2, '#f4f1fa');
+    rect(ctx, px0 + 7, py0 + 4, 2, 2, '#f4f1fa'); rect(ctx, px0 + 7, py0 + 6, 2, 2, '#f4f1fa');
+  }
+
+  // Alarm light when blocked
+  if (mood === 'blocked') {
+    rect(ctx, dx + 10, 0, 5, 2, '#4a2030');
+    rect(ctx, dx + 11, 2, 3, 2, f % 2 ? '#ff4d73' : '#7a2236');
+  }
+
+  // Plant on the left of the chair
+  const plx = dx - 9;
+  rect(ctx, plx, fy - 6, 6, 6, '#8a4b32'); rect(ctx, plx - 1, fy - 7, 8, 2, '#a85c3d');
+  const sway = f % 4 < 2 ? 0 : 1;
+  rect(ctx, plx + 2, fy - 13, 2, 6, '#3f8a4a');
+  rect(ctx, plx - 1 + sway, fy - 12, 3, 2, '#5fbf6a'); rect(ctx, plx + 4 + sway, fy - 14, 3, 2, '#5fbf6a'); rect(ctx, plx + 1 + sway, fy - 16, 3, 2, '#7fd88a');
+
+  // Desk (the laptop sits on it at dino row 20)
+  const deskX = dx + 14, deskY = dy + 21, deskW = 26;
+  rect(ctx, deskX, deskY, deskW, 2, '#7a5340'); rect(ctx, deskX, deskY + 2, deskW, 1, '#5a3c2e');
+  rect(ctx, deskX + 2, deskY + 3, 2, fy - deskY - 3, '#5a3c2e'); rect(ctx, deskX + deskW - 4, deskY + 3, 2, fy - deskY - 3, '#5a3c2e');
+  rect(ctx, deskX + 1, fy, deskW - 2, 1, '#1d1626');
+
+  // Lamp with its light cone
+  const lx = deskX + deskW - 8;
+  rect(ctx, lx, deskY - 1, 5, 1, '#3b3355'); rect(ctx, lx + 2, deskY - 8, 1, 7, '#3b3355');
+  rect(ctx, lx - 1, deskY - 10, 5, 2, '#55507a'); rect(ctx, lx, deskY - 11, 3, 1, '#55507a');
+  if (lampOn) {
+    rect(ctx, lx, deskY - 8, 3, 1, '#fff0b0');
+    rect(ctx, lx - 6, deskY, 15, 1, '#a0745a'); // warm pool on the desk top
+    rect(ctx, lx - 1, deskY - 7, 5, 1, 'rgba(255,226,140,0.35)'); // bulb halo
+  }
+
+  // Mug on the desk unless the dino holds it (done)
+  if (mood !== 'done') { rect(ctx, deskX + 12, deskY - 3, 3, 3, '#e9e4f0'); rect(ctx, deskX + 15, deskY - 2, 1, 1, '#e9e4f0'); }
+
+  // The dino, hopping when tapped
+  const hop = tick - hopAt < 4 ? [0, 2, 3, 1][tick - hopAt] : 0;
+  drawDino(bufCtx, dino, mood, f);
+  ctx.drawImage(buf, dx, dy - hop);
+  // Chair legs and shadow
+  rect(ctx, dx + 1, fy - 1, 12, 1, 'rgba(0,0,0,0.35)');
+
+  // State effects above the head
+  const bx = dx + 17, by = dy - 11;
+  if (mood === 'working') {
+    for (let k = 0; k < 4; k++) {
+      const t = (tick + k * 5) % 14;
+      if (t < 10) rect(ctx, dx + 19 + (k % 3), dy + 13 - t, 1, 1, t < 6 ? 'rgba(120,220,255,0.9)' : 'rgba(120,220,255,0.45)');
+    }
+  } else if (mood === 'waiting') {
+    const bob = f % 4 < 2 ? 0 : 1;
+    bubble(ctx, bx, by + bob, 7, 8, '#fff4dc', '#1b1726'); glyph(ctx, '?', bx + 2, by + 1 + bob, '#d9831f');
+  } else if (mood === 'blocked') {
+    const shake = f % 2;
+    bubble(ctx, bx + shake, by, 5, 8, '#ff4d73', '#1b1726'); glyph(ctx, '!', bx + 2 + shake, by + 1, '#fff');
+    if (f % 2) { ctx.fillStyle = 'rgba(255,40,80,0.08)'; ctx.fillRect(0, 0, W, H); }
+  } else if (mood === 'done') {
+    bubble(ctx, bx, by + 1, 9, 7, '#e6ffe0', '#1b1726'); glyph(ctx, 'v', bx + 2, by + 2, '#2f9a45');
+    for (let k = 0; k < 3; k++) if ((tick + k * 4) % 9 < 3) rect(ctx, dx + 4 + k * 12, dy - 2 + (k % 2) * 4, 1, 1, '#ffe68a');
+  } else if (asleep) {
+    for (let k = 0; k < 3; k++) {
+      const t = (tick + k * 6) % 18;
+      if (t < 14) glyph(ctx, 'z', bx - 2 + k * 3 + (t >> 3), by + 6 - t, `rgba(200,205,240,${(1 - t / 14).toFixed(2)})`);
+    }
+    ctx.fillStyle = 'rgba(4,4,16,0.38)'; ctx.fillRect(0, 0, W, H);
+  }
+  // Heart after a tap
+  if (tick - hopAt < 8) glyph(ctx, 'h', dx + 4, dy - 6 - (tick - hopAt), '#ff6f91');
+}
+
+// ---------- canvases ----------
+const scene = $('scene');
+const sctx = scene.getContext('2d');
+function sizeScene() {
+  const r = scene.getBoundingClientRect();
+  // Integer pixel scale so every pixel stays square; the room grows to fill the stage.
+  const s = Math.max(2, Math.floor(Math.min(r.width / 64, r.height / 52)));
+  scene.width = Math.ceil(r.width / s);
+  scene.height = Math.ceil(r.height / s);
+  scene.style.width = `${scene.width * s}px`;
+  scene.style.height = `${scene.height * s}px`;
+  scene.style.left = `${(r.width - scene.width * s) / 2}px`;
+  scene.style.top = `${(r.height - scene.height * s) / 2}px`;
+  scene.style.inset = 'auto';
+}
+new ResizeObserver(() => { scene.style.inset = '0'; scene.style.width = scene.style.height = '100%'; sizeScene(); }).observe($('stage'));
+
+function mini(canvas, d, m, frame) { drawDino(canvas.getContext('2d'), d, m, frame); }
+
+// ---------- controls ----------
+function buildControls() {
+  $('speciesGrid').replaceChildren(...SPECIES.map((sp) => {
     const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('aria-pressed', isOn(v));
-    if (swatch) { b.className = 'swatch'; b.style.background = v; b.setAttribute('aria-label', v); }
-    else b.textContent = label[v];
-    b.onclick = () => { pick(v); render(); };
+    b.className = 'sp-btn'; b.dataset.sp = sp; b.setAttribute('aria-label', SPECIES_NAMES[sp]);
+    b.append(Object.assign(document.createElement('canvas'), { width: DINO_W, height: DINO_H }), Object.assign(document.createElement('span'), { textContent: SPECIES_SHORT[sp] }));
+    b.onclick = () => { dino = { ...dino, species: sp }; hopAt = tick; update(); };
+    return b;
+  }));
+  const swatches = (row, list, names, key) => $(row).replaceChildren(...list.map((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'sw'; b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', names[i]); b.title = names[i];
+    b.onclick = () => { dino = { ...dino, [key]: c }; update(); };
+    return b;
+  }));
+  swatches('bodyRow', BODIES, BODY_NAMES, 'body');
+  swatches('accentRow', ACCENTS, ACCENT_NAMES, 'accent');
+  $('stateRow').replaceChildren(...MOODS.map((m) => {
+    const b = document.createElement('button');
+    b.className = 'st-btn'; b.dataset.m = m; b.style.setProperty('--dot', MOOD_INFO[m].dot);
+    b.append(document.createElement('i'), MOOD_INFO[m].label);
+    b.onclick = () => { mood = m; update(); };
     return b;
   }));
 }
 
-function render() {
-  chips($('moods'), MOODS, MOOD_LABELS, (v) => v === mood, (v) => { mood = v; });
-  chips($('species'), SPECIES, SPECIES_LABELS, (v) => v === dino.species, (v) => { dino = { ...dino, species: v }; });
-  chips($('bodies'), BODIES, null, (v) => v === dino.body, (v) => { dino = { ...dino, body: v }; }, true);
-  chips($('accents'), ACCENTS, null, (v) => v === dino.accent, (v) => { dino = { ...dino, accent: v }; }, true);
+function describe(d) {
+  return `${SPECIES_NAMES[d.species]} · ${BODY_NAMES[BODIES.indexOf(d.body)]} · ${ACCENT_NAMES[ACCENTS.indexOf(d.accent)]}`;
+}
+
+function update() {
   const code = encodeDino(dino);
-  if (document.activeElement !== $('code')) $('code').value = code;
+  shell.style.setProperty('--ec', dino.body);
+  shell.style.setProperty('--ea', dino.accent);
+  document.querySelectorAll('.sp-btn').forEach((b) => {
+    b.classList.toggle('on', b.dataset.sp === dino.species);
+    b.setAttribute('aria-pressed', b.dataset.sp === dino.species);
+    mini(b.querySelector('canvas'), { ...dino, species: b.dataset.sp }, 'stopped', 1);
+  });
+  document.querySelectorAll('#bodyRow .sw').forEach((b) => { b.classList.toggle('on', b.dataset.c === dino.body); b.setAttribute('aria-pressed', b.dataset.c === dino.body); });
+  document.querySelectorAll('#accentRow .sw').forEach((b) => { b.classList.toggle('on', b.dataset.c === dino.accent); b.setAttribute('aria-pressed', b.dataset.c === dino.accent); });
+  document.querySelectorAll('.st-btn').forEach((b) => { b.classList.toggle('on', b.dataset.m === mood); b.setAttribute('aria-pressed', b.dataset.m === mood); });
+  $('speciesVal').textContent = SPECIES_NAMES[dino.species];
+  $('bodyVal').textContent = BODY_NAMES[BODIES.indexOf(dino.body)];
+  $('accentVal').textContent = ACCENT_NAMES[ACCENTS.indexOf(dino.accent)];
+  if (document.activeElement !== $('seedInput')) $('seedInput').value = code;
+  $('seedSub').textContent = describe(dino);
+  $('stageTag').style.setProperty('--dot', MOOD_INFO[mood].dot);
+  $('stageTag').querySelector('span').textContent = MOOD_INFO[mood].long;
+  $('fsLabel').textContent = `${code} · ${describe(dino)}`;
+  document.querySelectorAll('.batch-card').forEach((c) => c.classList.toggle('selected', c.dataset.code === code));
   history.replaceState(null, '', `?seed=${code}${mood === 'working' ? '' : `&mood=${mood}`}`);
+  mini($('avatar'), dino, 'stopped', 1);
+  $('favicon').href = $('avatar').toDataURL();
 }
 
 function toast(text) {
@@ -121,40 +466,71 @@ function toast(text) {
   toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600);
 }
 
-$('code').addEventListener('input', (e) => { if (e.target.value.trim()) { dino = dinoFromSeed(e.target.value.trim()); render(); } });
-$('codeForm').addEventListener('submit', (e) => { e.preventDefault(); $('code').blur(); render(); });
-$('another').onclick = $('big').onclick = () => { dino = dinoFromSeed(randomText()); render(); };
-$('share').onclick = async () => {
+async function share() {
   const url = location.href;
   try {
-    if (navigator.share) await navigator.share({ title: 'Pixel Dinos', url });
+    if (navigator.share) await navigator.share({ title: `Pixel Dino ${encodeDino(dino)}`, url });
     else { await navigator.clipboard.writeText(url); toast('Enlace copiado'); }
   } catch (err) { if (err.name !== 'AbortError') toast('No se pudo compartir'); }
-};
-$('lotBtn').onclick = () => {
-  lot = Array.from({ length: 12 }, () => dinoFromSeed(randomText()));
-  $('lot').replaceChildren(...lot.map((d) => {
-    const b = document.createElement('button');
-    const c = Object.assign(document.createElement('canvas'), { width: DINO_W, height: DINO_H, className: 'dino' });
-    const code = encodeDino(d);
-    b.append(c, Object.assign(document.createElement('span'), { textContent: code }));
-    b.setAttribute('aria-label', `${SPECIES_LABELS[d.species]} ${code}`);
-    b.onclick = () => { dino = d; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-    return b;
-  }));
-};
+}
 
-// One ticking frame counter (~4 fps) drives the big dino, the lot and the favicon.
-const bigCtx = $('big').getContext('2d');
-let frame = 0;
+function randomize() { dino = dinoFromSeed(randomText()); hopAt = tick; update(); }
+
+function setView(v) {
+  const lab = v === 'lab';
+  $('viewLab').classList.toggle('active', lab); $('viewBatch').classList.toggle('active', !lab);
+  $('btnLab').classList.toggle('active', lab); $('btnBatch').classList.toggle('active', !lab);
+  $('btnLab').setAttribute('aria-selected', lab); $('btnBatch').setAttribute('aria-selected', !lab);
+  if (!lab && !batch.length) newBatch();
+}
+
+function newBatch() {
+  batch = Array.from({ length: 12 }, () => dinoFromSeed(randomText()));
+  $('batchGrid').replaceChildren(...batch.map((d) => {
+    const code = encodeDino(d);
+    const c = document.createElement('button');
+    c.className = 'batch-card'; c.dataset.code = code; c.style.setProperty('--bc', d.body);
+    c.append(Object.assign(document.createElement('canvas'), { width: DINO_W, height: DINO_H }),
+      Object.assign(document.createElement('span'), { className: 'bc-seed', textContent: code }),
+      Object.assign(document.createElement('span'), { className: 'bc-sub', textContent: SPECIES_NAMES[d.species] }));
+    c.setAttribute('aria-label', `${describe(d)}, ${code}`);
+    c.onclick = () => { dino = d; hopAt = tick; setView('lab'); update(); };
+    return c;
+  }));
+  update();
+}
+
+function hold(on) { shell.classList.toggle('fullscreen-hold', on); }
+
+// ---------- wiring ----------
+buildControls();
+$('btnLab').onclick = () => setView('lab');
+$('btnBatch').onclick = () => setView('batch');
+$('rebatch').onclick = newBatch;
+$('layoutBtn').onclick = () => { const m = shell.classList.toggle('force-mobile'); $('layoutBtn').textContent = m ? 'PC' : 'Móvil'; };
+document.querySelectorAll('[data-act]').forEach((b) => {
+  b.onclick = { random: randomize, share, hold: () => hold(true), exit: () => hold(false) }[b.dataset.act];
+});
+$('seedInput').addEventListener('input', (e) => { const v = e.target.value.trim(); if (v) { dino = dinoFromSeed(v); update(); } });
+$('seedInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.target.blur(); update(); } });
+$('seedInput').addEventListener('blur', update);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hold(false); });
+
+// Tap = hop, long press = fullscreen (like poly-orb)
+let pressTimer = 0;
+scene.addEventListener('pointerdown', () => { pressTimer = setTimeout(() => { pressTimer = 0; hold(true); }, 550); });
+scene.addEventListener('pointerup', () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; hopAt = tick; } });
+scene.addEventListener('pointerleave', () => { clearTimeout(pressTimer); pressTimer = 0; });
+
 setInterval(() => {
-  frame++;
-  drawDino(bigCtx, dino, mood, frame);
-  $('lot').querySelectorAll('canvas').forEach((c, i) => drawDino(c.getContext('2d'), lot[i], mood, frame + i * 3));
-}, 250);
-drawDino(bigCtx, dino, mood, 0);
-$('favicon').href = $('big').toDataURL();
-render();
+  tick++;
+  if ($('viewLab').classList.contains('active')) drawScene(sctx, scene.width, scene.height);
+  else document.querySelectorAll('.batch-card canvas').forEach((c, i) => mini(c, batch[i], mood, (tick >> 1) + i * 3));
+}, 125);
+
+sizeScene();
+update();
+drawScene(sctx, scene.width, scene.height);
 </script>
 </body>
 </html>
